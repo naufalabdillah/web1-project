@@ -1,0 +1,177 @@
+/* CSS tambahan sederhana untuk melengkapi Bootstrap 5 */
+body {
+  background-color: #f8f9fa;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  scroll-behavior: smooth;
+}
+
+/* Navbar dengan highlight bergeser (sliding indicator) */
+.navbar-nav-sliding {
+  position: relative;
+  gap: 0.25rem;
+}
+
+.navbar-nav-sliding .nav-item {
+  position: relative;
+  z-index: 2;
+}
+
+.navbar-nav-sliding .nav-link {
+  position: relative;
+  z-index: 2;
+  color: rgba(255, 255, 255, 0.85) !important;
+  padding: 0.45rem 0.9rem !important;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: color 0.25s ease;
+  white-space: nowrap;
+}
+
+.navbar-nav-sliding .nav-link:hover,
+.navbar-nav-sliding .nav-link.active {
+  color: #ffffff !important;
+}
+
+.navbar-nav-sliding .nav-link.active {
+  font-weight: 600;
+}
+
+.nav-highlight-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transition:
+    left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+  opacity: 0;
+}
+
+.nav-highlight-slider.is-visible {
+  opacity: 1;
+}
+
+/* Sub-navigasi bagian halaman di index.html */
+.section-subnav {
+  background-color: #ffffff;
+  border: 1px solid #e9ecef;
+  border-radius: 0.75rem;
+}
+
+.section-subnav .nav-pills-sliding {
+  position: relative;
+}
+
+.section-subnav .subnav-link {
+  position: relative;
+  z-index: 2;
+  color: #495057;
+  font-weight: 500;
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  text-decoration: none;
+  transition: color 0.25s ease;
+  white-space: nowrap;
+}
+
+.section-subnav .subnav-link:hover,
+.section-subnav .subnav-link.active {
+  color: #0d6efd;
+}
+
+.section-subnav .subnav-link.active {
+  font-weight: 600;
+}
+
+.subnav-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 0.5rem;
+  background-color: #e7f1ff;
+  border: 1px solid #b6d4fe;
+  transition:
+    left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+  opacity: 0;
+}
+
+.subnav-slider.is-visible {
+  opacity: 1;
+}
+
+section[id] {
+  scroll-margin-top: 84px;
+}
+
+.hero-banner {
+  background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+  color: #ffffff;
+  border-radius: 0.75rem;
+}
+
+.hero-stat-card {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0.65rem;
+}
+
+.info-card {
+  transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.info-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+}
+
+.icon-box {
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background-color: #e7f1ff;
+  color: #0d6efd;
+  font-size: 1.5rem;
+}
+
+.step-badge {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: #0d6efd;
+  color: #ffffff;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.detail-content {
+  white-space: pre-line;
+  line-height: 1.75;
+}
+
+footer {
+  background-color: #212529;
+  color: #dee2e6;
+}
