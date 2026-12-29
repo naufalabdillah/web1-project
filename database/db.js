@@ -2,12 +2,18 @@ const path = require('path');
 const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite');
 
-const dbDir = __dirname;
-if (!fs.existsSync(dbDir)) {
-  fs.mkdirSync(dbDir, { recursive: true });
+const isVercel = Boolean(process.env.VERCEL);
+const localDbPath = path.join(__dirname, 'gatein.db');
+const dbPath = isVercel ? '/tmp/gatein.db' : localDbPath;
+
+if (isVercel) {
+  if (!fs.existsSync(dbPath) && fs.existsSync(localDbPath)) {
+    fs.copyFileSync(localDbPath, dbPath);
+  }
+} else if (!fs.existsSync(__dirname)) {
+  fs.mkdirSync(__dirname, { recursive: true });
 }
 
-const dbPath = path.join(dbDir, 'gatein.db');
 const db = new DatabaseSync(dbPath);
 
 // Aktifkan foreign key constraint di SQLite
