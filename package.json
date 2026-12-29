@@ -18,6 +18,9 @@
   "author": "24552011325_MUHAMAD NAUFAL ABDILAH_TIF RP 24B CID",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "express": "^5.1.0"
   }
