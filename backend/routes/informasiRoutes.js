@@ -4,9 +4,9 @@ const db = require('../../database/db');
 const router = express.Router();
 
 // READ ALL - Ambil semua data informasi
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const rows = db.prepare('SELECT * FROM informasi ORDER BY id ASC').all();
+    const rows = await db.all('SELECT * FROM informasi ORDER BY id ASC');
     res.json({ success: true, data: rows });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -14,9 +14,9 @@ router.get('/', (req, res) => {
 });
 
 // READ ONE - Ambil satu informasi berdasarkan ID
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
-    const row = db.prepare('SELECT * FROM informasi WHERE id = ?').get(req.params.id);
+    const row = await db.get('SELECT * FROM informasi WHERE id = ?', [req.params.id]);
     if (!row) {
       return res.status(404).json({ success: false, message: 'Informasi tidak ditemukan.' });
     }
@@ -27,7 +27,7 @@ router.get('/:id', (req, res) => {
 });
 
 // CREATE - Tambah informasi baru
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const { judul, kategori, ringkasan, konten, ikon } = req.body;
     if (!judul || !kategori || !ringkasan || !konten) {
@@ -37,14 +37,15 @@ router.post('/', (req, res) => {
       });
     }
 
-    const result = db
-      .prepare(`
+    const result = await db.run(
+      `
         INSERT INTO informasi (judul, kategori, ringkasan, konten, ikon)
         VALUES (?, ?, ?, ?, ?)
-      `)
-      .run(judul.trim(), kategori.trim(), ringkasan.trim(), konten.trim(), ikon || 'bi-wifi');
+      `,
+      [judul.trim(), kategori.trim(), ringkasan.trim(), konten.trim(), ikon || 'bi-wifi']
+    );
 
-    const created = db.prepare('SELECT * FROM informasi WHERE id = ?').get(result.lastInsertRowid);
+    const created = await db.get('SELECT * FROM informasi WHERE id = ?', [result.lastInsertRowid]);
     res.status(201).json({ success: true, message: 'Informasi berhasil ditambahkan.', data: created });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -52,28 +53,31 @@ router.post('/', (req, res) => {
 });
 
 // UPDATE - Ubah informasi berdasarkan ID
-router.put('/:id', (req, res) => {
+router.put('/:id', async (req, res) => {
   try {
-    const existing = db.prepare('SELECT * FROM informasi WHERE id = ?').get(req.params.id);
+    const existing = await db.get('SELECT * FROM informasi WHERE id = ?', [req.params.id]);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Informasi tidak ditemukan.' });
     }
 
     const { judul, kategori, ringkasan, konten, ikon } = req.body;
-    db.prepare(`
-      UPDATE informasi
-      SET judul = ?, kategori = ?, ringkasan = ?, konten = ?, ikon = ?, updated_at = datetime('now', 'localtime')
-      WHERE id = ?
-    `).run(
-      judul ?? existing.judul,
-      kategori ?? existing.kategori,
-      ringkasan ?? existing.ringkasan,
-      konten ?? existing.konten,
-      ikon ?? existing.ikon,
-      req.params.id
+    await db.run(
+      `
+        UPDATE informasi
+        SET judul = ?, kategori = ?, ringkasan = ?, konten = ?, ikon = ?, updated_at = datetime('now', 'localtime')
+        WHERE id = ?
+      `,
+      [
+        judul ?? existing.judul,
+        kategori ?? existing.kategori,
+        ringkasan ?? existing.ringkasan,
+        konten ?? existing.konten,
+        ikon ?? existing.ikon,
+        req.params.id
+      ]
     );
 
-    const updated = db.prepare('SELECT * FROM informasi WHERE id = ?').get(req.params.id);
+    const updated = await db.get('SELECT * FROM informasi WHERE id = ?', [req.params.id]);
     res.json({ success: true, message: 'Informasi berhasil diperbarui.', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -81,14 +85,14 @@ router.put('/:id', (req, res) => {
 });
 
 // DELETE - Hapus informasi berdasarkan ID
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   try {
-    const existing = db.prepare('SELECT * FROM informasi WHERE id = ?').get(req.params.id);
+    const existing = await db.get('SELECT * FROM informasi WHERE id = ?', [req.params.id]);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Informasi tidak ditemukan.' });
     }
 
-    db.prepare('DELETE FROM informasi WHERE id = ?').run(req.params.id);
+    await db.run('DELETE FROM informasi WHERE id = ?', [req.params.id]);
     res.json({ success: true, message: 'Informasi berhasil dihapus.' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

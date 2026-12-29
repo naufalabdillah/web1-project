@@ -10,8 +10,8 @@ const USER_SELECT = `
   LEFT JOIN paket_internet p ON u.paket_id = p.id
 `;
 
-function createInitialBill(userId, paketId) {
-  const paket = db.prepare('SELECT * FROM paket_internet WHERE id = ?').get(paketId);
+async function createInitialBill(userId, paketId) {
+  const paket = await db.get('SELECT * FROM paket_internet WHERE id = ?', [paketId]);
   if (!paket) return null;
 
   const now = new Date();
@@ -20,20 +20,21 @@ function createInitialBill(userId, paketId) {
   const jatuhTempoDate = new Date(now.getFullYear(), now.getMonth() + 1, 20);
   const jatuhTempo = jatuhTempoDate.toISOString().slice(0, 10);
 
-  const info = db
-    .prepare(`
+  const info = await db.run(
+    `
       INSERT INTO tagihan (user_id, paket_id, kode_tagihan, bulan_tagihan, jumlah, status_bayar, jatuh_tempo)
       VALUES (?, ?, ?, ?, ?, 'Belum Lunas', ?)
-    `)
-    .run(userId, paket.id, kode, bulanNama, paket.harga, jatuhTempo);
+    `,
+    [userId, paket.id, kode, bulanNama, paket.harga, jatuhTempo]
+  );
 
-  return db.prepare('SELECT * FROM tagihan WHERE id = ?').get(info.lastInsertRowid);
+  return db.get('SELECT * FROM tagihan WHERE id = ?', [info.lastInsertRowid]);
 }
 
 // READ ALL - Ambil semua user beserta paketnya
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const rows = db.prepare(`${USER_SELECT} ORDER BY u.id ASC`).all();
+    const rows = await db.all(`${USER_SELECT} ORDER BY u.id ASC`);
     res.json({ success: true, data: rows });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -41,9 +42,9 @@ router.get('/', (req, res) => {
 });
 
 // READ ONE - Ambil satu user berdasarkan ID
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
-    const row = db.prepare(`${USER_SELECT} WHERE u.id = ?`).get(req.params.id);
+    const row = await db.get(`${USER_SELECT} WHERE u.id = ?`, [req.params.id]);
     if (!row) {
       return res.status(404).json({ success: false, message: 'User tidak ditemukan.' });
     }
@@ -54,7 +55,7 @@ router.get('/:id', (req, res) => {
 });
 
 // CREATE - Tambah/registrasi user baru
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const { nama, username, email, password, no_hp, alamat, paket_id } = req.body;
     if (!nama || !username || !email || !password) {
@@ -64,9 +65,10 @@ router.post('/', (req, res) => {
       });
     }
 
-    const duplicate = db
-      .prepare('SELECT id FROM users WHERE username = ? OR email = ?')
-      .get(username.trim(), email.trim());
+    const duplicate = await db.get(
+      'SELECT id FROM users WHERE username = ? OR email = ?',
+      [username.trim(), email.trim()]
+    );
     if (duplicate) {
       return res.status(409).json({
         success: false,
@@ -75,17 +77,17 @@ router.post('/', (req, res) => {
     }
 
     const resolvedPaketId = paket_id ? Number(paket_id) : 1;
-    const paketExists = db.prepare('SELECT id FROM paket_internet WHERE id = ?').get(resolvedPaketId);
+    const paketExists = await db.get('SELECT id FROM paket_internet WHERE id = ?', [resolvedPaketId]);
     if (!paketExists) {
       return res.status(400).json({ success: false, message: 'Paket internet yang dipilih tidak valid.' });
     }
 
-    const result = db
-      .prepare(`
+    const result = await db.run(
+      `
         INSERT INTO users (nama, username, email, password, no_hp, alamat, paket_id)
         VALUES (?, ?, ?, ?, ?, ?, ?)
-      `)
-      .run(
+      `,
+      [
         nama.trim(),
         username.trim(),
         email.trim(),
@@ -93,11 +95,12 @@ router.post('/', (req, res) => {
         no_hp ? no_hp.trim() : '',
         alamat ? alamat.trim() : '',
         resolvedPaketId
-      );
+      ]
+    );
 
-    createInitialBill(result.lastInsertRowid, resolvedPaketId);
+    await createInitialBill(result.lastInsertRowid, resolvedPaketId);
 
-    const created = db.prepare(`${USER_SELECT} WHERE u.id = ?`).get(result.lastInsertRowid);
+    const created = await db.get(`${USER_SELECT} WHERE u.id = ?`, [result.lastInsertRowid]);
     res.status(201).json({ success: true, message: 'Registrasi user berhasil.', data: created });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -105,9 +108,9 @@ router.post('/', (req, res) => {
 });
 
 // UPDATE - Ubah data user atau paket yang dipilih
-router.put('/:id', (req, res) => {
+router.put('/:id', async (req, res) => {
   try {
-    const existing = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
+    const existing = await db.get('SELECT * FROM users WHERE id = ?', [req.params.id]);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'User tidak ditemukan.' });
     }
@@ -116,45 +119,49 @@ router.put('/:id', (req, res) => {
     const newPaketId = paket_id !== undefined ? Number(paket_id) : existing.paket_id;
 
     if (newPaketId !== null) {
-      const paketExists = db.prepare('SELECT id, harga FROM paket_internet WHERE id = ?').get(newPaketId);
+      const paketExists = await db.get('SELECT id, harga FROM paket_internet WHERE id = ?', [newPaketId]);
       if (!paketExists) {
         return res.status(400).json({ success: false, message: 'Paket internet tidak ditemukan.' });
       }
     }
 
-    db.prepare(`
-      UPDATE users
-      SET nama = ?, email = ?, password = ?, no_hp = ?, alamat = ?, paket_id = ?
-      WHERE id = ?
-    `).run(
-      nama ?? existing.nama,
-      email ?? existing.email,
-      password ?? existing.password,
-      no_hp ?? existing.no_hp,
-      alamat ?? existing.alamat,
-      newPaketId,
-      req.params.id
+    await db.run(
+      `
+        UPDATE users
+        SET nama = ?, email = ?, password = ?, no_hp = ?, alamat = ?, paket_id = ?
+        WHERE id = ?
+      `,
+      [
+        nama ?? existing.nama,
+        email ?? existing.email,
+        password ?? existing.password,
+        no_hp ?? existing.no_hp,
+        alamat ?? existing.alamat,
+        newPaketId,
+        req.params.id
+      ]
     );
 
     // Jika paket berubah, perbarui tagihan yang belum lunas atau buat tagihan baru
     if (paket_id !== undefined && Number(paket_id) !== existing.paket_id) {
-      const newPaket = db.prepare('SELECT * FROM paket_internet WHERE id = ?').get(newPaketId);
-      const unpaid = db
-        .prepare("SELECT id FROM tagihan WHERE user_id = ? AND status_bayar = 'Belum Lunas' ORDER BY id DESC LIMIT 1")
-        .get(req.params.id);
+      const newPaket = await db.get('SELECT * FROM paket_internet WHERE id = ?', [newPaketId]);
+      const unpaid = await db.get(
+        "SELECT id FROM tagihan WHERE user_id = ? AND status_bayar = 'Belum Lunas' ORDER BY id DESC LIMIT 1",
+        [req.params.id]
+      );
 
       if (unpaid && newPaket) {
-        db.prepare('UPDATE tagihan SET paket_id = ?, jumlah = ? WHERE id = ?').run(
+        await db.run('UPDATE tagihan SET paket_id = ?, jumlah = ? WHERE id = ?', [
           newPaket.id,
           newPaket.harga,
           unpaid.id
-        );
+        ]);
       } else if (newPaket) {
-        createInitialBill(Number(req.params.id), newPaket.id);
+        await createInitialBill(Number(req.params.id), newPaket.id);
       }
     }
 
-    const updated = db.prepare(`${USER_SELECT} WHERE u.id = ?`).get(req.params.id);
+    const updated = await db.get(`${USER_SELECT} WHERE u.id = ?`, [req.params.id]);
     res.json({ success: true, message: 'Data user berhasil diperbarui.', data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -162,14 +169,14 @@ router.put('/:id', (req, res) => {
 });
 
 // DELETE - Hapus user
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   try {
-    const existing = db.prepare('SELECT id FROM users WHERE id = ?').get(req.params.id);
+    const existing = await db.get('SELECT id FROM users WHERE id = ?', [req.params.id]);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'User tidak ditemukan.' });
     }
 
-    db.prepare('DELETE FROM users WHERE id = ?').run(req.params.id);
+    await db.run('DELETE FROM users WHERE id = ?', [req.params.id]);
     res.json({ success: true, message: 'User berhasil dihapus.' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
