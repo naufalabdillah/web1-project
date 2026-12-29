@@ -3,9 +3,10 @@
 const NAV_STORAGE_KEY = 'gatein_nav_prev';
 
 function apiUrl(endpoint) {
+  const isLocalHost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
   const isStaticPreview =
     window.location.protocol === 'file:' ||
-    ['5500', '5501', '5502', '8080'].includes(window.location.port);
+    (isLocalHost && window.location.port !== '3000');
   return isStaticPreview ? `http://localhost:3000${endpoint}` : endpoint;
 }
 
