@@ -41,7 +41,7 @@ app.post('/api/register', (req, res, next) => {
 });
 
 // Endpoint khusus login untuk memverifikasi akun di database
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
   try {
     const { username, password } = req.body;
     if (!username || !password) {
@@ -51,15 +51,16 @@ app.post('/api/login', (req, res) => {
       });
     }
 
-    const user = db
-      .prepare(`
+    const user = await db.get(
+      `
         SELECT u.id, u.nama, u.username, u.email, u.no_hp, u.alamat, u.paket_id,
                p.nama_paket, p.kecepatan, p.harga AS harga_paket, p.kuota AS kuota_paket
         FROM users u
         LEFT JOIN paket_internet p ON u.paket_id = p.id
         WHERE (u.username = ? OR u.email = ?) AND u.password = ?
-      `)
-      .get(username.trim(), username.trim(), password);
+      `,
+      [username.trim(), username.trim(), password]
+    );
 
     if (!user) {
       return res.status(401).json({
